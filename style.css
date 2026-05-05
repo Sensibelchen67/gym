@@ -1072,6 +1072,318 @@ label {
   width: auto;
 }
 
+/* Studio-Auswahl als Pill-Grid */
+.studioGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.studioGrid button {
+  background: var(--bg-grouped);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 12px 8px;
+  border-radius: 10px;
+  letter-spacing: -0.01em;
+}
+.studioGrid button.aktiv {
+  background: var(--akzent);
+  color: white;
+  font-weight: 600;
+}
+
+/* Essen-Tab */
+.kalorienKreis {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 16px auto 8px;
+}
+.kalorienKreis svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.kalorienKreis .bg-kreis {
+  fill: none;
+  stroke: rgba(255,255,255,0.06);
+  stroke-width: 8;
+}
+.kalorienKreis .vor-kreis {
+  fill: none;
+  stroke: url(#kalGrad);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 565;
+}
+.kalorienKreis .mitte {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.kalorienKreis .mitte .wert {
+  font-size: 48px;
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, #30d158 0%, #0a84ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.kalorienKreis .mitte .label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 2px;
+  font-weight: 600;
+}
+.kalorienKreis .mitte .ziel {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  margin-top: 6px;
+}
+
+.makroReihe {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.makroKarte {
+  background: var(--bg-elevated);
+  border-radius: var(--radius-m);
+  padding: 14px;
+  text-align: center;
+}
+.makroKarte .name {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+.makroKarte .menge {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.makroKarte .menge small {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  font-weight: 400;
+  margin-left: 2px;
+}
+.makroKarte .kcal {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+.makroKarte.protein .menge {
+  background: linear-gradient(135deg, #ff453a 0%, #ff9f0a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.makroKarte.kh .menge {
+  background: linear-gradient(135deg, #0a84ff 0%, #5e5ce6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.makroKarte.fett .menge {
+  background: linear-gradient(135deg, #ffd60a 0%, #ff9f0a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.essenTagDiv {
+  background: var(--bg-elevated);
+  border-radius: var(--radius-m);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.essenTagDiv h4 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--akzent);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.essenMahlzeit {
+  padding: 8px 0;
+  border-bottom: 0.5px solid var(--separator);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.essenMahlzeit:last-child { border-bottom: none; }
+.essenMahlzeit b { font-weight: 600; }
+.essenMahlzeit .kcal-info {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.aktivitaetWahl {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.aktivitaetWahl button {
+  background: var(--bg-grouped);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 6px;
+  border-radius: 10px;
+  text-align: left;
+  line-height: 1.3;
+}
+.aktivitaetWahl button.aktiv {
+  background: var(--akzent);
+  color: white;
+}
+.aktivitaetWahl button .kurz {
+  font-weight: 600;
+  display: block;
+}
+.aktivitaetWahl button .lang {
+  font-size: 11px;
+  opacity: 0.85;
+  display: block;
+  margin-top: 1px;
+}
+
+.geschlechtWahl {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.geschlechtWahl button {
+  flex: 1;
+  background: var(--bg-grouped);
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px;
+  border-radius: 10px;
+}
+.geschlechtWahl button.aktiv {
+  background: var(--akzent);
+  color: white;
+}
+
+/* Bottom-Nav 6 Tabs */
+#hauptNav button { font-size: 9px !important; }
+#hauptNav .navIcon { font-size: 22px !important; }
+
+/* Foto-Tagebuch Galerie */
+.fotoUploadKarte {
+  background: var(--bg-elevated);
+  border-radius: var(--radius-m);
+  padding: 16px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+.fotoUploadKarte .primaer { font-size: 15px; padding: 12px; }
+
+.fotoGalerie {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.fotoZelle {
+  aspect-ratio: 1;
+  background: var(--bg-elevated);
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+  cursor: pointer;
+}
+.fotoZelle img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.fotoZelle .datum-overlay {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.85), transparent);
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 8px 6px 5px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vollbild-Foto-Overlay */
+.fotoModal {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: rgba(0,0,0,0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+}
+.fotoModal .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+}
+.fotoModal .top button {
+  background: transparent;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 500;
+  padding: 8px 12px;
+}
+.fotoModal .top button.gefahr { color: var(--gefahr); }
+.fotoModal .bildBereich {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.fotoModal .bildBereich img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.fotoModal .meta {
+  padding: 12px 4px;
+  font-size: 14px;
+}
+.fotoModal .meta .datum-zeile {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.fotoModal .notiz-input {
+  width: 100%;
+  background: var(--bg-elevated);
+  border: none;
+  color: var(--text);
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-family: inherit;
+  resize: none;
+  min-height: 48px;
+}
+
 /* In-App-Erinnerungs-Banner */
 .erinnerungsBanner {
   background: linear-gradient(135deg, rgba(10,132,255,0.18) 0%, rgba(191,90,242,0.18) 100%);

@@ -42,6 +42,12 @@
     <div id="coachInhalt"></div>
   </section>
 
+  <!-- Essen -->
+  <section id="ansichtEssen" class="ansicht">
+    <h2>Essen</h2>
+    <div id="essenInhalt"></div>
+  </section>
+
   <!-- Verlauf -->
   <section id="ansichtVerlauf" class="ansicht">
     <h2>Verlauf</h2>
@@ -82,6 +88,12 @@
           </select>
         </div>
       </div>
+      <label style="margin-top:12px">Geschlecht</label>
+      <div class="geschlechtWahl" id="profilGeschlecht">
+        <button data-wert="m">♂ Männlich</button>
+        <button data-wert="w">♀ Weiblich</button>
+        <button data-wert="d">⚧ Divers</button>
+      </div>
       <label style="margin-top:12px">Ziel</label>
       <select id="profilZiel">
         <option value="">–</option>
@@ -91,6 +103,35 @@
         <option value="ausdauer">Ausdauer / Fitness</option>
         <option value="gesundheit">Allgemeine Gesundheit</option>
       </select>
+      <label style="margin-top:12px">Aktivität neben dem Training</label>
+      <div class="aktivitaetWahl" id="profilAktivitaet">
+        <button data-wert="sitzend"><span class="kurz">Sitzend</span><span class="lang">Büro, wenig Bewegung</span></button>
+        <button data-wert="leicht"><span class="kurz">Leicht aktiv</span><span class="lang">1-2× Sport/Woche</span></button>
+        <button data-wert="mittel"><span class="kurz">Aktiv</span><span class="lang">3-5× Sport/Woche</span></button>
+        <button data-wert="hoch"><span class="kurz">Sehr aktiv</span><span class="lang">Täglich/körperl. Job</span></button>
+      </div>
+    </div>
+
+    <div class="karte">
+      <h3>Studio</h3>
+      <p class="hinweis">Damit der Coach passende Übungen für deine Geräte vorschlägt.</p>
+      <div class="studioGrid" id="studioGrid">
+        <button data-studio="McFit">McFit</button>
+        <button data-studio="FitX">FitX</button>
+        <button data-studio="Clever Fit">Clever Fit</button>
+        <button data-studio="Fitness First">Fitness First</button>
+        <button data-studio="John Reed">John Reed</button>
+        <button data-studio="Body Street">Body Street</button>
+        <button data-studio="Kieser Training">Kieser Training</button>
+        <button data-studio="Easyfitness">Easyfitness</button>
+        <button data-studio="RSG / Pure Gym">RSG / Pure Gym</button>
+        <button data-studio="Pfitzenmeier">Pfitzenmeier</button>
+        <button data-studio="Crossfit-Box">Crossfit-Box</button>
+        <button data-studio="Heim-Studio">Heim-Studio</button>
+        <button data-studio="Schul-/Verein">Schul-/Verein</button>
+        <button data-studio="Anderes">Anderes…</button>
+      </div>
+      <input type="text" id="studioCustom" placeholder="Eigenes Studio eintippen" style="margin-top:8px;display:none">
     </div>
 
     <div class="karte">
@@ -172,6 +213,9 @@
   </button>
   <button data-ansicht="ansichtCoach">
     <span class="navIcon">💬</span><span>Coach</span>
+  </button>
+  <button data-ansicht="ansichtEssen">
+    <span class="navIcon">🍽️</span><span>Essen</span>
   </button>
   <button data-ansicht="ansichtVerlauf">
     <span class="navIcon">📈</span><span>Verlauf</span>

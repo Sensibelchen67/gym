@@ -66,7 +66,17 @@ if (kiKonfig.modell && kiKonfig.modell.startsWith("claude-")) {
   speichern(SPEICHER_KI, kiKonfig);
 }
 let chatVerlauf = laden(SPEICHER_CHAT, []);
-let profil = laden(SPEICHER_PROFIL, { name: "", alter: "", groesse: "", gewicht: "", erfahrung: "", ziel: "" });
+let profil = laden(SPEICHER_PROFIL, { name: "", alter: "", groesse: "", gewicht: "", erfahrung: "", ziel: "", geschlecht: "", aktivitaet: "", studio: "", studioCustom: "" });
+// Migration: ergänze fehlende Felder
+["geschlecht", "aktivitaet", "studio", "studioCustom"].forEach(f => {
+  if (profil[f] === undefined) profil[f] = "";
+});
+
+const SPEICHER_ESSEN = "gym_essen_plan";
+let essenPlan = laden(SPEICHER_ESSEN, null); // {erstellt, ziele:{kcal,protein,kh,fett}, mahlzeiten:[]}
+
+const SPEICHER_FOTOS = "gym_fotos";
+let fotos = laden(SPEICHER_FOTOS, []); // [{id, datum, bild, notiz}]
 
 // ============================================================
 // Navigation
@@ -83,6 +93,7 @@ navKnoepfe.forEach(btn => {
     if (ziel === "ansichtVerlauf") zeichneVerlauf();
     if (ziel === "ansichtHeute") zeichneHeute();
     if (ziel === "ansichtCoach") zeichneCoach();
+    if (ziel === "ansichtEssen") zeichneEssen();
     if (ziel === "ansichtEinstellungen") aktualisiereBenachrichtigungsStatus();
   });
 });
@@ -701,6 +712,7 @@ function zeichneVerlauf() {
     <button data-tab="liste" class="${verlaufTab === "liste" ? "aktiv" : ""}">Liste</button>
     <button data-tab="stats" class="${verlaufTab === "stats" ? "aktiv" : ""}">Statistik</button>
     <button data-tab="uebungen" class="${verlaufTab === "uebungen" ? "aktiv" : ""}">Übungen</button>
+    <button data-tab="fotos" class="${verlaufTab === "fotos" ? "aktiv" : ""}">📷</button>
   `;
   tabs.querySelectorAll("button").forEach(b => {
     b.addEventListener("click", () => {
@@ -710,6 +722,11 @@ function zeichneVerlauf() {
     });
   });
   inhalt.appendChild(tabs);
+
+  if (verlaufTab === "fotos") {
+    zeichneFotosTab(inhalt);
+    return;
+  }
 
   if (verlauf.length === 0) {
     const leer = document.createElement("div");
@@ -725,6 +742,115 @@ function zeichneVerlauf() {
     if (verlaufUebungDetail) zeichneUebungDetail(inhalt, verlaufUebungDetail);
     else zeichneUebungenListe(inhalt);
   }
+}
+
+function zeichneFotosTab(inhalt) {
+  const upBox = document.createElement("div");
+  upBox.className = "fotoUploadKarte";
+  upBox.innerHTML = `
+    <p class="hinweis" style="margin-bottom:10px">Dokumentiere deinen Fortschritt – Bilder bleiben nur auf deinem Gerät.</p>
+    <button class="primaer" id="fotoHinzuBtn">📷 Foto hinzufügen</button>
+    <input type="file" id="fotoDateiInp" accept="image/*" capture="environment" hidden>
+  `;
+  inhalt.appendChild(upBox);
+
+  if (fotos.length === 0) {
+    const leer = document.createElement("div");
+    leer.className = "leer";
+    leer.innerHTML = `<div class="icon">📸</div><p>Noch keine Fotos.<br>Halte deinen Fortschritt fest!</p>`;
+    inhalt.appendChild(leer);
+  } else {
+    const galerie = document.createElement("div");
+    galerie.className = "fotoGalerie";
+    // Sortiere nach Datum, neueste zuerst
+    const sortiert = [...fotos].sort((a, b) => b.datum.localeCompare(a.datum));
+    sortiert.forEach(foto => {
+      const z = document.createElement("div");
+      z.className = "fotoZelle";
+      const datum = formatDatum(foto.datum);
+      z.innerHTML = `
+        <img src="${foto.bild}" alt="">
+        <div class="datum-overlay">${datum.split(",")[1] || datum}</div>
+      `;
+      z.addEventListener("click", () => oeffneFotoVollbild(foto.id));
+      galerie.appendChild(z);
+    });
+    inhalt.appendChild(galerie);
+  }
+
+  document.getElementById("fotoHinzuBtn").addEventListener("click", () => {
+    document.getElementById("fotoDateiInp").click();
+  });
+  document.getElementById("fotoDateiInp").addEventListener("change", async (e) => {
+    const datei = e.target.files[0];
+    if (!datei) return;
+    try {
+      const dataUrl = await dateiZuDataURL(datei, 1200);
+      const groesseKB = Math.round(dataUrl.length / 1024);
+      // Sicherheitsgrenze: bei >2.5MB pro Foto warnen
+      if (groesseKB > 2500) {
+        if (!confirm(`Bild ist groß (${(groesseKB/1024).toFixed(1)} MB). Trotzdem speichern? Das könnte den Speicher des Browsers überlasten.`)) {
+          e.target.value = "";
+          return;
+        }
+      }
+      const foto = {
+        id: neueId(),
+        datum: heuteDatumString(),
+        bild: dataUrl,
+        notiz: ""
+      };
+      try {
+        fotos.push(foto);
+        speichern(SPEICHER_FOTOS, fotos);
+      } catch (qe) {
+        fotos.pop();
+        alert("Speicher voll. Lösche alte Fotos oder exportiere die Daten.");
+        return;
+      }
+      e.target.value = "";
+      zeichneVerlauf();
+      zeigeToast("📷 Foto gespeichert");
+    } catch (fehler) {
+      alert("Bild konnte nicht geladen werden: " + (fehler.message || fehler));
+    }
+  });
+}
+
+function oeffneFotoVollbild(fotoId) {
+  const foto = fotos.find(f => f.id === fotoId);
+  if (!foto) return;
+
+  const modal = document.createElement("div");
+  modal.className = "fotoModal";
+  modal.innerHTML = `
+    <div class="top">
+      <button id="fotoSchliessen">‹ Zurück</button>
+      <button class="gefahr" id="fotoLoeschen">Löschen</button>
+    </div>
+    <div class="bildBereich"><img src="${foto.bild}" alt=""></div>
+    <div class="meta">
+      <div class="datum-zeile">${formatDatum(foto.datum)}</div>
+      <textarea class="notiz-input" id="fotoNotiz" placeholder="Notiz (z.B. Gewicht, Stimmung, Trainingsphase…)" rows="2">${escHtml(foto.notiz || "")}</textarea>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const schliessen = () => modal.remove();
+  document.getElementById("fotoSchliessen").addEventListener("click", schliessen);
+  document.getElementById("fotoLoeschen").addEventListener("click", () => {
+    if (confirm("Foto endgültig löschen?")) {
+      fotos = fotos.filter(f => f.id !== fotoId);
+      speichern(SPEICHER_FOTOS, fotos);
+      schliessen();
+      zeichneVerlauf();
+      zeigeToast("Foto gelöscht");
+    }
+  });
+  document.getElementById("fotoNotiz").addEventListener("input", (e) => {
+    foto.notiz = e.target.value;
+    speichern(SPEICHER_FOTOS, fotos);
+  });
 }
 
 function zeichneVerlaufListe(inhalt) {
@@ -1213,6 +1339,50 @@ Object.entries(profilFelder).forEach(([feld, id]) => {
   });
 });
 
+// Geschlecht-Buttons
+document.querySelectorAll("#profilGeschlecht button").forEach(b => {
+  if (b.dataset.wert === profil.geschlecht) b.classList.add("aktiv");
+  b.addEventListener("click", () => {
+    profil.geschlecht = b.dataset.wert;
+    speichern(SPEICHER_PROFIL, profil);
+    document.querySelectorAll("#profilGeschlecht button").forEach(x => x.classList.remove("aktiv"));
+    b.classList.add("aktiv");
+  });
+});
+
+// Aktivität-Buttons
+document.querySelectorAll("#profilAktivitaet button").forEach(b => {
+  if (b.dataset.wert === profil.aktivitaet) b.classList.add("aktiv");
+  b.addEventListener("click", () => {
+    profil.aktivitaet = b.dataset.wert;
+    speichern(SPEICHER_PROFIL, profil);
+    document.querySelectorAll("#profilAktivitaet button").forEach(x => x.classList.remove("aktiv"));
+    b.classList.add("aktiv");
+  });
+});
+
+// Studio-Buttons + Custom
+const studioCustomEl = document.getElementById("studioCustom");
+function aktualisiereStudioUI() {
+  document.querySelectorAll("#studioGrid button").forEach(b => {
+    b.classList.toggle("aktiv", b.dataset.studio === profil.studio);
+  });
+  studioCustomEl.style.display = profil.studio === "Anderes" ? "block" : "none";
+  studioCustomEl.value = profil.studioCustom || "";
+}
+document.querySelectorAll("#studioGrid button").forEach(b => {
+  b.addEventListener("click", () => {
+    profil.studio = b.dataset.studio;
+    speichern(SPEICHER_PROFIL, profil);
+    aktualisiereStudioUI();
+  });
+});
+studioCustomEl.addEventListener("input", () => {
+  profil.studioCustom = studioCustomEl.value.trim();
+  speichern(SPEICHER_PROFIL, profil);
+});
+aktualisiereStudioUI();
+
 // KI-Konfig
 const apiKeyInput = document.getElementById("apiKeyInput");
 apiKeyInput.value = kiKonfig.apiKey || "";
@@ -1394,6 +1564,224 @@ function planeErinnerung() {
     }
     planeErinnerung();
   }, verzug);
+}
+
+// ============================================================
+// Essen / Ernährung
+// ============================================================
+function berechneErnaehrungsZiele() {
+  const gewicht = parseFloat(profil.gewicht);
+  const groesse = parseFloat(profil.groesse);
+  const alter = parseFloat(profil.alter);
+  const geschlecht = profil.geschlecht;
+  const aktivitaet = profil.aktivitaet;
+  const ziel = profil.ziel;
+
+  if (!gewicht || !groesse || !alter || !geschlecht || !aktivitaet) return null;
+
+  // Mifflin-St Jeor
+  const grundumsatz = geschlecht === "w"
+    ? 10 * gewicht + 6.25 * groesse - 5 * alter - 161
+    : 10 * gewicht + 6.25 * groesse - 5 * alter + 5;
+
+  const aktivFaktor = { sitzend: 1.3, leicht: 1.45, mittel: 1.6, hoch: 1.8 }[aktivitaet] || 1.4;
+  const tdee = grundumsatz * aktivFaktor;
+
+  let kcal = tdee;
+  if (ziel === "muskelaufbau") kcal = tdee + 300;
+  else if (ziel === "kraft") kcal = tdee + 200;
+  else if (ziel === "abnehmen") kcal = tdee - 400;
+
+  // Makros: Protein 1.8g/kg KG (2.2g bei Aufbau), Fett 1g/kg, Rest KH
+  let proteinG = gewicht * (ziel === "muskelaufbau" || ziel === "abnehmen" ? 2.0 : 1.6);
+  let fettG = gewicht * 1.0;
+  let proteinKcal = proteinG * 4;
+  let fettKcal = fettG * 9;
+  let khKcal = Math.max(0, kcal - proteinKcal - fettKcal);
+  let khG = khKcal / 4;
+
+  return {
+    kcal: Math.round(kcal),
+    grundumsatz: Math.round(grundumsatz),
+    tdee: Math.round(tdee),
+    proteinG: Math.round(proteinG),
+    fettG: Math.round(fettG),
+    khG: Math.round(khG)
+  };
+}
+
+function zeichneEssen() {
+  const inhalt = document.getElementById("essenInhalt");
+  inhalt.innerHTML = "";
+
+  const ziele = berechneErnaehrungsZiele();
+
+  if (!ziele) {
+    inhalt.innerHTML = `
+      <div class="leer">
+        <div class="icon">🍽️</div>
+        <p>Damit ich deine Kalorien und Nährstoffe berechnen kann, brauche ich:</p>
+        <ul style="text-align:left;display:inline-block;margin-top:10px;color:var(--text-secondary);font-size:14px">
+          <li>Alter, Größe, Gewicht</li>
+          <li>Geschlecht</li>
+          <li>Aktivitätslevel</li>
+          <li>Ziel</li>
+        </ul>
+        <p style="margin-top:14px">Trag das im Profil ein:</p>
+        <button class="primaer" id="zuProfilBtn" style="margin-top:14px;max-width:300px">Zum Profil</button>
+      </div>`;
+    document.getElementById("zuProfilBtn").addEventListener("click", () => {
+      document.querySelector('#hauptNav button[data-ansicht="ansichtEinstellungen"]').click();
+    });
+    return;
+  }
+
+  // Kalorien-Kreis (statisch, zeigt den Tagesbedarf)
+  const kreis = document.createElement("div");
+  kreis.className = "karte";
+  kreis.style.textAlign = "center";
+  const zielText = { muskelaufbau: "Muskelaufbau (+300)", kraft: "Kraft (+200)", abnehmen: "Definition (−400)", ausdauer: "Erhaltung", gesundheit: "Erhaltung" }[profil.ziel] || "Erhaltung";
+  kreis.innerHTML = `
+    <div class="kalorienKreis">
+      <svg viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="kalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#30d158"/>
+            <stop offset="100%" stop-color="#0a84ff"/>
+          </linearGradient>
+        </defs>
+        <circle cx="100" cy="100" r="90" class="bg-kreis"/>
+        <circle cx="100" cy="100" r="90" class="vor-kreis" style="stroke-dashoffset:0"/>
+      </svg>
+      <div class="mitte">
+        <div class="wert">${ziele.kcal}</div>
+        <div class="label">kcal / Tag</div>
+        <div class="ziel">${zielText}</div>
+      </div>
+    </div>
+    <p class="hinweis" style="text-align:center;margin-top:8px">Grundumsatz ${ziele.grundumsatz} · Tagesbedarf ${ziele.tdee} kcal</p>
+  `;
+  inhalt.appendChild(kreis);
+
+  // Makros
+  const makros = document.createElement("div");
+  makros.className = "makroReihe";
+  makros.innerHTML = `
+    <div class="makroKarte protein">
+      <div class="name">Protein</div>
+      <div class="menge">${ziele.proteinG}<small>g</small></div>
+      <div class="kcal">${ziele.proteinG * 4} kcal</div>
+    </div>
+    <div class="makroKarte kh">
+      <div class="name">Kohlenhydrate</div>
+      <div class="menge">${ziele.khG}<small>g</small></div>
+      <div class="kcal">${ziele.khG * 4} kcal</div>
+    </div>
+    <div class="makroKarte fett">
+      <div class="name">Fett</div>
+      <div class="menge">${ziele.fettG}<small>g</small></div>
+      <div class="kcal">${ziele.fettG * 9} kcal</div>
+    </div>
+  `;
+  inhalt.appendChild(makros);
+
+  // Plan-Generator + Anzeige
+  const generator = document.createElement("div");
+  generator.className = "karte";
+  generator.innerHTML = `
+    <h3>Beispiel-Tagesplan</h3>
+    ${essenPlan
+      ? `<p class="hinweis">Erstellt am ${formatDatum(essenPlan.erstellt)} · ${essenPlan.kcal || ziele.kcal} kcal</p>`
+      : `<p class="hinweis">Lass dir vom Coach einen Beispiel-Tagesplan erstellen, der zu deinen Zielen passt.</p>`
+    }
+    <button class="primaer" id="essenGenerierenBtn">${essenPlan ? "Neuen Plan erstellen" : "Plan vom Coach erstellen"}</button>
+    ${essenPlan ? `<button class="textKnopf" id="essenLoeschenBtn" style="margin-top:8px">Plan löschen</button>` : ""}
+  `;
+  inhalt.appendChild(generator);
+
+  if (essenPlan && essenPlan.mahlzeiten) {
+    essenPlan.mahlzeiten.forEach(m => {
+      const div = document.createElement("div");
+      div.className = "essenTagDiv";
+      div.innerHTML = `<h4>${escHtml(m.name)} ${m.kcal ? `· ${m.kcal} kcal` : ""}</h4>
+        <div class="essenMahlzeit">
+          <b>${escHtml(m.gericht || "")}</b>
+          ${m.zutaten ? `<div class="kcal-info">${escHtml(m.zutaten)}</div>` : ""}
+          ${m.makros ? `<div class="kcal-info" style="margin-top:4px"><b>P</b> ${m.makros.protein||0}g · <b>KH</b> ${m.makros.kh||0}g · <b>F</b> ${m.makros.fett||0}g</div>` : ""}
+        </div>`;
+      inhalt.appendChild(div);
+    });
+  }
+
+  document.getElementById("essenGenerierenBtn").addEventListener("click", () => generiereEssensplan(ziele));
+  const loeschBtn = document.getElementById("essenLoeschenBtn");
+  if (loeschBtn) loeschBtn.addEventListener("click", () => {
+    if (confirm("Essensplan löschen?")) {
+      essenPlan = null;
+      localStorage.removeItem(SPEICHER_ESSEN);
+      zeichneEssen();
+    }
+  });
+}
+
+async function generiereEssensplan(ziele) {
+  if (!kiKonfig.apiKey) {
+    alert("Erst API-Schlüssel in den Einstellungen eintragen.");
+    document.querySelector('#hauptNav button[data-ansicht="ansichtEinstellungen"]').click();
+    return;
+  }
+
+  zeigeToast("Coach erstellt Plan…");
+  const btn = document.getElementById("essenGenerierenBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "…"; }
+
+  const prompt = `Erstelle einen Beispiel-Tagesplan für gesunde Ernährung. Zielwerte:
+- ${ziele.kcal} kcal
+- ${ziele.proteinG}g Protein, ${ziele.khG}g Kohlenhydrate, ${ziele.fettG}g Fett
+
+Person: ${profil.geschlecht === "w" ? "Frau" : profil.geschlecht === "m" ? "Mann" : "Person"}, ${profil.alter} Jahre, ${profil.gewicht}kg, Ziel: ${profil.ziel}.
+
+Gib NUR JSON zurück, keine Erklärung. Format:
+{"mahlzeiten":[{"name":"Frühstück","gericht":"...","zutaten":"konkrete Mengen, z.B. 80g Haferflocken, 200ml Milch...","kcal":600,"makros":{"protein":30,"kh":70,"fett":15}}]}
+
+5 Mahlzeiten: Frühstück, Snack 1, Mittag, Snack 2, Abend. Realistische deutsche Lebensmittel, alltagstauglich.`;
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(kiKonfig.modell)}:generateContent?key=${encodeURIComponent(kiKonfig.apiKey)}`;
+    const antwort = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 2048, temperature: 0.6, responseMimeType: "application/json" }
+      })
+    });
+    if (!antwort.ok) throw new Error("HTTP " + antwort.status);
+    const daten = await antwort.json();
+    const json = daten.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "";
+    let parsed;
+    try { parsed = JSON.parse(json); }
+    catch {
+      const m = json.match(/\{[\s\S]*\}/);
+      if (!m) throw new Error("Konnte Plan nicht lesen");
+      parsed = JSON.parse(m[0]);
+    }
+    if (!parsed.mahlzeiten) throw new Error("Plan ist leer");
+
+    essenPlan = {
+      erstellt: heuteDatumString(),
+      kcal: ziele.kcal,
+      ziele: ziele,
+      mahlzeiten: parsed.mahlzeiten
+    };
+    speichern(SPEICHER_ESSEN, essenPlan);
+    zeichneEssen();
+    zeigeToast("✓ Essensplan erstellt!");
+    if (navigator.vibrate) navigator.vibrate([50, 30, 50]);
+  } catch (fehler) {
+    alert("Plan-Erstellung fehlgeschlagen: " + (fehler.message || fehler));
+    if (btn) { btn.disabled = false; btn.textContent = "Erneut versuchen"; }
+  }
 }
 
 // ============================================================
@@ -2093,12 +2481,17 @@ function bauSystemPrompt() {
   const stats = berechneStats();
 
   const profilTeile = [];
+  if (profil.geschlecht) profilTeile.push({ m: "männlich", w: "weiblich", d: "divers" }[profil.geschlecht] || "");
   if (profil.alter) profilTeile.push(`${profil.alter} Jahre`);
   if (profil.groesse) profilTeile.push(`${profil.groesse} cm`);
   if (profil.gewicht) profilTeile.push(`${profil.gewicht} kg`);
   if (profil.erfahrung) profilTeile.push(`Erfahrung: ${profil.erfahrung}`);
+  if (profil.aktivitaet) profilTeile.push(`Aktivität: ${profil.aktivitaet}`);
   if (profil.ziel) profilTeile.push(`Ziel: ${profil.ziel}`);
-  const profilZeile = profilTeile.length ? profilTeile.join(", ") : "(keine Angaben)";
+  const profilZeile = profilTeile.filter(Boolean).length ? profilTeile.filter(Boolean).join(", ") : "(keine Angaben)";
+
+  const studioName = profil.studio === "Anderes" ? (profil.studioCustom || "unbekannt") : (profil.studio || "");
+  const studioZeile = studioName ? `Studio: ${studioName} – schlage NUR Übungen vor, die typischerweise in diesem Studio verfügbar sind. Keine Übungen mit Geräten, die dort nicht stehen.` : "";
 
   return `Du bist Personal-Trainer im SMS-Stil. Sprich Deutsch, duze${profil.name ? ` ${profil.name}` : ""}.
 
@@ -2113,6 +2506,7 @@ REGELN:
 Kontext:
 Heute: ${datumLang}
 Profil: ${profilZeile}
+${studioZeile}
 Stats: ${stats.trainingsGesamt} Trainings gesamt, ${stats.trainingsDieseWoche} diese Woche, Streak ${stats.streak}.
 Plan:
 ${planText}
