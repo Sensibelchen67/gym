@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gym">
+<title>Gym</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1 id="kopfTitel">Gym</h1>
+  <div id="datumAnzeige"></div>
+</header>
+
+<main>
+
+  <!-- Heute -->
+  <section id="ansichtHeute" class="ansicht aktiv">
+    <h2>Heute</h2>
+    <div id="heuteInhalt"></div>
+  </section>
+
+  <!-- Plan -->
+  <section id="ansichtPlan" class="ansicht">
+    <h2>Plan</h2>
+    <p class="hinweis">Trainingstage und Übungen frei festlegen.</p>
+    <div id="planInhalt"></div>
+    <button class="primaer" id="tagHinzufuegenBtn">Trainingstag hinzufügen</button>
+  </section>
+
+  <!-- Coach (KI) -->
+  <section id="ansichtCoach" class="ansicht">
+    <h2>Coach</h2>
+    <div id="coachInhalt"></div>
+  </section>
+
+  <!-- Verlauf -->
+  <section id="ansichtVerlauf" class="ansicht">
+    <h2>Verlauf</h2>
+    <div id="verlaufInhalt"></div>
+  </section>
+
+  <!-- Einstellungen -->
+  <section id="ansichtEinstellungen" class="ansicht">
+    <h2>Einstellungen</h2>
+
+    <div class="karte">
+      <h3>Profil</h3>
+      <p class="hinweis">Hilft dem Coach, dich besser zu beraten.</p>
+      <label>Name</label>
+      <input type="text" id="profilName" placeholder="z.B. Michael" autocomplete="given-name">
+      <div class="felderReihe" style="margin-top:12px">
+        <div>
+          <label>Alter</label>
+          <input type="number" id="profilAlter" min="10" max="120" placeholder="–">
+        </div>
+        <div>
+          <label>Größe (cm)</label>
+          <input type="number" id="profilGroesse" min="100" max="230" placeholder="–">
+        </div>
+      </div>
+      <div class="felderReihe" style="margin-top:10px">
+        <div>
+          <label>Gewicht (kg)</label>
+          <input type="number" id="profilGewicht" step="0.5" min="30" max="250" placeholder="–">
+        </div>
+        <div>
+          <label>Erfahrung</label>
+          <select id="profilErfahrung">
+            <option value="">–</option>
+            <option value="anfaenger">Anfänger</option>
+            <option value="fortgeschritten">Fortgeschritten</option>
+            <option value="erfahren">Erfahren</option>
+          </select>
+        </div>
+      </div>
+      <label style="margin-top:12px">Ziel</label>
+      <select id="profilZiel">
+        <option value="">–</option>
+        <option value="muskelaufbau">Muskelaufbau</option>
+        <option value="kraft">Kraft</option>
+        <option value="abnehmen">Abnehmen / Definition</option>
+        <option value="ausdauer">Ausdauer / Fitness</option>
+        <option value="gesundheit">Allgemeine Gesundheit</option>
+      </select>
+    </div>
+
+    <div class="karte">
+      <h3>Erinnerungen</h3>
+      <p class="hinweis">Tägliche Erinnerung an Trainingstagen.</p>
+      <label>Uhrzeit</label>
+      <input type="time" id="erinnerungZeit" value="18:00">
+      <label class="schalter" style="margin-top:14px">
+        <input type="checkbox" id="erinnerungAktiv">
+        <span>Erinnerungen aktiv</span>
+      </label>
+      <button class="sekundaer" id="benachrichtigungErlauben" style="margin-top:8px">Benachrichtigungen erlauben</button>
+      <button class="sekundaer" id="testBenachrichtigung" style="margin-top:6px">Test-Benachrichtigung</button>
+      <div id="benachrichtigungStatus"></div>
+    </div>
+
+    <div class="karte">
+      <h3>KI-Coach</h3>
+      <p class="hinweis">Kostenloser API-Schlüssel von <b>aistudio.google.com/apikey</b> – wird nur lokal gespeichert.</p>
+      <label>Google Gemini API-Schlüssel</label>
+      <input type="password" id="apiKeyInput" placeholder="AIza...">
+      <label style="margin-top:12px">Modell</label>
+      <div class="modellWahl" id="modellWahl">
+        <button data-modell="gemini-2.5-flash-lite">Flash Lite<br><small style="font-weight:400;opacity:.7">ultraschnell</small></button>
+        <button data-modell="gemini-2.5-flash" class="aktiv">2.5 Flash<br><small style="font-weight:400;opacity:.7">balanced</small></button>
+        <button data-modell="gemini-2.5-pro">2.5 Pro<br><small style="font-weight:400;opacity:.7">smart</small></button>
+      </div>
+    </div>
+
+    <div class="karte">
+      <h3>Daten</h3>
+      <button class="sekundaer" id="exportBtn">Daten exportieren</button>
+      <button class="sekundaer" id="importBtn" style="margin-top:6px">Daten importieren</button>
+      <input type="file" id="importDatei" accept="application/json" hidden>
+      <button class="gefahr" id="zuruecksetzenBtn" style="margin-top:6px;width:100%;text-align:left;padding-left:18px">Alle Daten zurücksetzen</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- Sensor / Bewegungs-Tracker Overlay -->
+<div id="sensorOverlay" class="overlay versteckt">
+  <div class="sensorBox" id="sensorBox"></div>
+</div>
+
+<!-- Pausentimer Overlay -->
+<div id="timerOverlay" class="overlay versteckt">
+  <div class="timerBox">
+    <div class="timerKreis">
+      <svg viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="46" class="timerHintergrund"></circle>
+        <circle cx="50" cy="50" r="46" class="timerVordergrund" id="timerKreisVorne"></circle>
+      </svg>
+      <div id="timerZeit">01:30</div>
+    </div>
+    <div class="timerOptionen">
+      <button data-sek="60">60s</button>
+      <button data-sek="90" class="aktiv">90s</button>
+      <button data-sek="120">120s</button>
+      <button data-sek="180">180s</button>
+      <button data-sek="240">240s</button>
+    </div>
+    <div class="timerKnoepfe">
+      <button class="sekundaer" id="timerMinus">−15s</button>
+      <button class="primaer" id="timerStartStop">Start</button>
+      <button class="sekundaer" id="timerPlus">+15s</button>
+    </div>
+    <button class="textKnopf" id="timerSchliessen">Schließen</button>
+  </div>
+</div>
+
+<!-- Navigation -->
+<nav id="hauptNav">
+  <button data-ansicht="ansichtHeute" class="aktiv">
+    <span class="navIcon">🏋️</span><span>Heute</span>
+  </button>
+  <button data-ansicht="ansichtPlan">
+    <span class="navIcon">📋</span><span>Plan</span>
+  </button>
+  <button data-ansicht="ansichtCoach">
+    <span class="navIcon">💬</span><span>Coach</span>
+  </button>
+  <button data-ansicht="ansichtVerlauf">
+    <span class="navIcon">📈</span><span>Verlauf</span>
+  </button>
+  <button data-ansicht="ansichtEinstellungen">
+    <span class="navIcon">⚙️</span><span>Mehr</span>
+  </button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
